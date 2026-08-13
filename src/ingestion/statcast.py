@@ -1,8 +1,17 @@
 import argparse
-from pybaseball import statcast
-
+from datetime import datetime
 from pathlib import Path
 
+from pybaseball import statcast
+
+def validate_date(date_string):
+    try:
+        datetime.strptime(date_string, "%Y-%m-%d")
+        return date_string
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"Invalid date: {date_string}. Use YYYY-MM-DD format."
+        )
 
 def extract_statcast(start_date, end_date):
     data = statcast(start_date, end_date)
@@ -21,10 +30,13 @@ def save_statcast(data, start_date, end_date):
 def main():
     parser = argparse.ArgumentParser()
 
-    parser.add_argument("--start-date", required=True)
-    parser.add_argument("--end-date", required=True)
+    parser.add_argument("--start-date", required=True, type=validate_date)
+    parser.add_argument("--end-date", required=True, type=validate_date)
 
     args = parser.parse_args()
+
+    if args.end_date < args.start_date:
+        parser.error("--end-date cannot be earlier than --start date.")
 
     data = extract_statcast(args.start_date, args.end_date)
     output_file = save_statcast(data, args.start_date, args.end_date)
